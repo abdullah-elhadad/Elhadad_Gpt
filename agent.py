@@ -51,7 +51,7 @@ Rules:
 def normalize_model_name(model_name : str | None) -> str :
     if not model_name :
         return DEFAULT_MODEL 
-    model_name = model_name.stripe()
+    model_name = model_name.strip()
 
     if model_name not in ALLOWD_MODELS :
         return DEFAULT_MODEL 
@@ -74,10 +74,10 @@ def build_agent( model_name : str ):
     llm_with_tool=llm.bind_tools(tools)
 
     def chatbot_node(state : MessagesState) -> dict :
-        messages =[SystemMessage(content=SYSTEM_PROMPT)] + [state"messages"] 
+        messages = [SystemMessage(content=SYSTEM_PROMPT)] + state["messages"]
         response = llm_with_tool.invoke(messages) 
 
-        return { messages:[response] }
+        return {"messages": [response]}
     
     tool_node =ToolNode(tools)
     workflow = StateGraph(MessagesState)
