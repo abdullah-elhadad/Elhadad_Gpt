@@ -17,13 +17,11 @@ os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
 
 Path("data").mkdir(exist_ok=True)
 
-DEFAULT_MODEL= os.getenv("GEMINI_MODEL","gemini-2.5-flash")
-ALLOWD_MODELS = {
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash-lite", # Included the lite version if needed
-    "gemini-1.5-flash",      # Kept for fallback compatibility 
-    "gemini-1.5-pro"
+DEFAULT_MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash")
+ALLOWED_MODELS = {
+    "gemini-3.5-flash",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
 }
 
 SYSTEM_PROMPT = """
@@ -101,3 +99,17 @@ def build_agent( model_name : str ):
 
 
 _AGENT_CACHE = {}
+
+##########################################
+def get_agent(model_name: str | None = None):
+    """
+    Return cached LangGraph agent for selected model.
+    If not created yet, create it once and reuse it.
+    """
+
+    selected_model = normalize_model_name(model_name)
+
+    if selected_model not in _AGENT_CACHE:
+        _AGENT_CACHE[selected_model] = build_agent(selected_model)
+
+    return _AGENT_CACHE[selected_model]
