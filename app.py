@@ -9,19 +9,16 @@ os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
 
 import json
 import uuid
+import hashlib
+import tempfile
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, Request, UploadFile, File, Form
+from fastapi import FastAPI, Request, UploadFile, File, Form, HTTPException
 from fastapi.responses import StreamingResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
-from langchain_core.messages import (
-    HumanMessage,
-    AIMessage,
-    AIMessageChunk,
-    ToolMessage
-)
+from langchain_core.messages import HumanMessage, AIMessage, AIMessageChunk, ToolMessage
 
 from agent import get_agent
 from database import (
@@ -29,9 +26,11 @@ from database import (
     save_chat_message,
     get_chat_history,
     create_or_update_conversation,
-    list_conversations)
+    list_conversations,
+    delete_conversation)
 
 from rag import add_document_to_rag
+from voice import transcribe_audio
 
 
 
@@ -73,6 +72,21 @@ async def conversations():
         ]
     }
 
+@app.delete("/conversations/{thread_id}")
+async def delete_conversation_route(thread_id: str):
+    deleted = delete_conversation(thread_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found."
+        )
+
+    return {
+        "success": True,
+        "message": "Conversation deleted successfully."
+    }
+
 
 
 @app.get("/history/{thread_id}")
@@ -97,31 +111,37 @@ async def upload_document(
     thread_id: str = Form(...)
 ):
     try:
-        allowed_extensions = [".pdf", ".docx", ".txt", ".md", ".py", ".csv"]
+        allowed_extensions = [".pdf", ".docx", ".txt", ".md", ".py", ".csv", ".xlsx", ".xls"]
 
-        filename = file.filename or "uploaded_file"
+        filename = Path(file.filename or "uploaded_file").name
         suffix = Path(filename).suffix.lower()
 
         if suffix not in allowed_extensions:
             return JSONResponse(
                 {
                     "success": False,
-                    "message": "Unsupported file type. Upload PDF, DOCX, TXT, MD, PY, or CSV."
+                    "message": "Unsupported file type. Upload PDF, DOCX, TXT, MD, PY, CSV, XLSX, or XLS."
                 },
                 status_code=400
             )
 
         file_id = str(uuid.uuid4())
         safe_filename = filename.replace(" ", "_")
-        file_path = f"uploads/{file_id}_{safe_filename}"
+        thread_folder = hashlib.sha256(thread_id.encode("utf-8")).hexdigest()[:20]
+        upload_dir = Path("uploads") / thread_folder
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        file_path = upload_dir / f"{file_id}_{safe_filename}"
 
+        content = await file.read()
+        if len(content) > 25 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="File is larger than 25 MB.")
         with open(file_path, "wb") as f:
-            f.write(await file.read())
+            f.write(content)
 
         create_or_update_conversation(thread_id, "Uploaded document")
 
         result = add_document_to_rag(
-            file_path=file_path,
+            file_path=str(file_path),
             thread_id=thread_id
         )
 
@@ -130,6 +150,8 @@ async def upload_document(
             "message": f"Uploaded {result['filename']} and created {result['chunks']} chunks."
         })
 
+    except HTTPException:
+        raise
     except Exception as e:
         return JSONResponse(
             {
@@ -139,6 +161,30 @@ async def upload_document(
             status_code=500
         )
 
+@app.post("/transcribe")
+async def transcribe(file: UploadFile = File(...)):
+    suffix = Path(file.filename or "audio.webm").suffix or ".webm"
+    if suffix.lower() not in {".webm", ".wav", ".mp3", ".m4a", ".mp4", ".ogg", ".flac", ".mpeg"}:
+        raise HTTPException(status_code=400, detail="Unsupported audio format.")
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Audio file is empty.")
+    if len(content) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio is larger than 25 MB.")
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp:
+            temp.write(content)
+            temp_path = temp.name
+        text = transcribe_audio(temp_path)
+        return {"text": text}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Transcription failed: {exc}")
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.remove(temp_path)
+
+
 def sse_data(payload: dict) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
@@ -146,42 +192,31 @@ def sse_data(payload: dict) -> str:
 
 
 def should_stream_chunk(chunk, metadata) -> bool:
-    """
-    This prevents raw tool/search/RAG JSON from appearing in the frontend.
-
-    We only stream normal AI text chunks.
-    We do NOT stream:
-    - ToolMessage
-    - messages from tool nodes
-    - tool call chunks
-    - raw tool outputs
-    """
-
     metadata = metadata or {}
-
     node_name = str(metadata.get("langgraph_node", "")).lower()
-
-    if "tool" in node_name:
+    if "tool" in node_name or isinstance(chunk, ToolMessage):
         return False
-
-    if isinstance(chunk, ToolMessage):
-        return False
-
     if not isinstance(chunk, (AIMessage, AIMessageChunk)):
         return False
-
-    if getattr(chunk, "tool_calls", None):
+    if getattr(chunk, "tool_calls", None) or getattr(chunk, "invalid_tool_calls", None):
         return False
-
-    if getattr(chunk, "invalid_tool_calls", None):
+    if getattr(chunk, "tool_call_chunks", None):
         return False
-
-    additional_kwargs = getattr(chunk, "additional_kwargs", {}) or {}
-
-    if additional_kwargs.get("tool_calls"):
-        return False
-
     return True
+
+
+TOOL_LABELS = {
+    "calculator": "Calculator",
+    "search_uploaded_documents": "Document Search",
+    "remember_this": "Memory Save",
+    "recall_memory": "Memory Recall",
+    "analyze_uploaded_data": "Data Analysis",
+    "tavily_search": "Web Search",
+}
+
+
+def _tool_label(name: str) -> str:
+    return TOOL_LABELS.get(name, name.replace("_", " ").title())
 
 
 def extract_text_from_chunk(chunk) -> str:
@@ -255,19 +290,45 @@ async def chat_stream(request: Request):
                 ]
             }
 
-            for chunk, metadata in agent.stream(
+            for mode, payload in agent.stream(
                 inputs,
                 config=config,
-                stream_mode="messages"
+                stream_mode=["messages", "updates"]
             ):
-                if not should_stream_chunk(chunk, metadata):
-                    continue
+                if mode == "messages":
+                    chunk, metadata = payload
+                    if not should_stream_chunk(chunk, metadata):
+                        continue
+                    token = extract_text_from_chunk(chunk)
+                    if token:
+                        final_answer += token
+                        yield sse_data({"token": token})
 
-                token = extract_text_from_chunk(chunk)
-
-                if token:
-                    final_answer += token
-                    yield sse_data({"token": token})
+                elif mode == "updates" and isinstance(payload, dict):
+                    for node_name, update in payload.items():
+                        messages = update.get("messages", []) if isinstance(update, dict) else []
+                        if not isinstance(messages, list):
+                            continue
+                        if node_name == "chatbot":
+                            for message in messages:
+                                for call in getattr(message, "tool_calls", []) or []:
+                                    name = call.get("name", "tool")
+                                    yield sse_data({
+                                        "tool_start": True,
+                                        "tool": name,
+                                        "label": _tool_label(name),
+                                        "tool_call_id": call.get("id", "")
+                                    })
+                        elif node_name == "tools":
+                            for message in messages:
+                                if isinstance(message, ToolMessage):
+                                    name = getattr(message, "name", None) or "tool"
+                                    yield sse_data({
+                                        "tool_end": True,
+                                        "tool": name,
+                                        "label": _tool_label(name),
+                                        "tool_call_id": getattr(message, "tool_call_id", "")
+                                    })
 
             if final_answer.strip():
                 save_chat_message(thread_id, "assistant", final_answer)

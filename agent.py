@@ -17,15 +17,17 @@ os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
 
 Path("data").mkdir(exist_ok=True)
 
-DEFAULT_MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash")
-ALLOWED_MODELS = {
+ALLOWED_MODELS =  {
     "gemini-3.5-flash",
     "gemini-3.8-flash",
     "gemini-3.5-flash-lite",
 }
+DEFAULT_MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash").strip()
+if DEFAULT_MODEL not in ALLOWED_MODELS:
+    DEFAULT_MODEL = "gemini-2.5-flash"
 
 SYSTEM_PROMPT = """
-You are a helpful Agentic AI assistant named BappyGPT similar to ChatGPT.
+You are a helpful Agentic AI assistant named Elhadad_GPT.
 
 You can:
 1. Answer normal questions.
@@ -35,6 +37,8 @@ You can:
 5. Remember important user information using the memory tool.
 6. Recall memory when useful.
 7. Use calculator for math.
+8. Analyze uploaded CSV and Excel files using the data analysis tool.
+9. Present useful results as clear Markdown tables; when a diagram is useful, provide a Mermaid diagram.
 
 Rules:
 - If the user asks about latest news, current events, recent updates, today's information, current prices, current people, current versions, new releases, or anything time-sensitive, use Tavily Search.
@@ -42,8 +46,9 @@ Rules:
 - If the user asks you to remember something, use remember_this.
 - If the user asks about previous preferences or saved facts, use recall_memory.
 - Use calculator for math questions.
+- If the user asks to inspect, summarize, calculate, filter, group, or visualize an uploaded CSV/Excel file, use analyze_uploaded_data. Never invent dataset values.
 - When using web search, summarize clearly and mention that the answer is based on web search results.
-- Be clear, helpful, and concise.
+- Reply in the same language as the user. Support Arabic and English naturally. Keep answers clear, helpful, and concise.
 """
 
 def normalize_model_name(model_name : str | None) -> str :
@@ -51,7 +56,7 @@ def normalize_model_name(model_name : str | None) -> str :
         return DEFAULT_MODEL 
     model_name = model_name.strip()
 
-    if model_name not in ALLOWD_MODELS :
+    if model_name not in ALLOWED_MODELS :
         return DEFAULT_MODEL 
 
     return model_name 
@@ -100,7 +105,7 @@ def build_agent( model_name : str ):
 
 _AGENT_CACHE = {}
 
-##########################################
+
 def get_agent(model_name: str | None = None):
     """
     Return cached LangGraph agent for selected model.

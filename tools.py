@@ -1,9 +1,12 @@
 import math
+import ast
+import operator
 from dotenv import load_dotenv
 from langchain_core.tools import tool
 from langchain_tavily import TavilySearch
 from database import save_memory, search_memory
 from rag import retrieve_from_rag
+from data_analysis import analyze_uploaded_data
 import re
 from langchain_core.runnables import RunnableConfig
 
@@ -33,8 +36,27 @@ def calculator(expression: str) -> str:
     if not re.fullmatch(r"[0-9+\-*/%(). ]+", expression) or "**" in expression:
         return "Calculation error: only numbers and + - * / % ( ) are allowed."
 
+    operators = {
+        ast.Add: operator.add, ast.Sub: operator.sub,
+        ast.Mult: operator.mul, ast.Div: operator.truediv,
+        ast.Mod: operator.mod, ast.UAdd: operator.pos,
+        ast.USub: operator.neg,
+    }
+
+    def calculate(node):
+        if isinstance(node, ast.Expression):
+            return calculate(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return node.value
+        if isinstance(node, ast.BinOp) and type(node.op) in operators:
+            return operators[type(node.op)](calculate(node.left), calculate(node.right))
+        if isinstance(node, ast.UnaryOp) and type(node.op) in operators:
+            return operators[type(node.op)](calculate(node.operand))
+        raise ValueError("Unsupported expression.")
+
     try:
-        return str(eval(expression, {"__builtins__": {}}, {}))
+        tree = ast.parse(expression, mode="eval")
+        return str(calculate(tree))
     except Exception as e:
         return f"Calculation error: {e}"
     
@@ -75,5 +97,6 @@ tools = [
     search_uploaded_documents,
     remember_this,
     recall_memory,
+    analyze_uploaded_data,
     web_search
 ]

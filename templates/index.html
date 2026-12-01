@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <title>ElhadadGPT</title>
@@ -217,6 +217,16 @@
             overflow-wrap: anywhere;
         }
 
+        .message-content { line-height: 1.65; overflow-wrap: anywhere; }
+        .message-content[dir="rtl"] { text-align: right; }
+        .message-content pre { background: #151515; border: 1px solid #333; border-radius: 10px; padding: 12px; overflow-x: auto; direction: ltr; text-align: left; }
+        .message-content code { font-family: Consolas, monospace; }
+        .message-content table { border-collapse: collapse; display: block; max-width: 100%; overflow-x: auto; }
+        .message-content th, .message-content td { border: 1px solid #444; padding: 7px 10px; }
+        .message-content th { background: #303030; }
+        .message-content blockquote { border-left: 3px solid #777; margin-left: 0; padding-left: 12px; color: #bbb; }
+        .message-content .mermaid { background: #1a1a1a; border-radius: 10px; padding: 12px; overflow-x: auto; }
+        .message-content img { max-width: 100%; }
         .tool-progress {
             max-width: 820px;
             margin: 0 auto 14px;
@@ -523,24 +533,121 @@
             textarea { min-width: 0; font-size: 13px; } .message.user .message-content, .message.assistant .message-content { max-width: 86%; }
         }
 
+
+        /* ===== Language + complete feature shortcuts ===== */
+        .topbar-actions { display:flex; align-items:center; gap:12px; }
+        .language-toggle { border:1px solid var(--border-strong); border-radius:10px; padding:8px 12px; background:#171b25; color:#ddd6fe; cursor:pointer; font-size:12px; font-weight:650; }
+        .language-toggle:hover { border-color:rgba(167,139,250,.5); background:#202536; }
+        .cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .card { display:flex; flex-direction:column; justify-content:center; gap:5px; text-align:start; min-width:0; }
+        .card-title { color:#e8e5f2; font-weight:650; }
+        .card-description { color:var(--muted); font-size:11px; font-weight:400; }
+        .card:nth-child(5) { grid-column:1 / -1; }
+        .card:nth-child(1)::before { content:"⌕"; }
+        .card:nth-child(2)::before { content:"▤"; }
+        .card:nth-child(3)::before { content:"▥"; }
+        .card:nth-child(4)::before { content:"✧"; }
+        .card:nth-child(5)::before { content:"∑"; }
+        body.rtl { direction:rtl; }
+        body.rtl .sidebar { border-right:0; border-left:1px solid var(--border); }
+        body.rtl .input-area { left:0; right:278px; }
+        body.rtl .input-wrapper { direction:rtl; }
+        body.rtl .attach-btn { margin-right:0; margin-left:6px; }
+        body.rtl .model-select { margin-left:0; margin-right:8px; direction:ltr; }
+        body.rtl .mic-btn, body.rtl .send-btn { margin-left:0; margin-right:8px; }
+        body.rtl .new-chat { text-align:right; }
+        body.rtl .history-title { padding-left:0; padding-right:10px; text-align:right; }
+        body.rtl #conversationList { direction:rtl; }
+        body.rtl .history-item { text-align:right; }
+        body.rtl .topbar { direction:rtl; }
+        body.rtl .welcome, body.rtl .card { direction:rtl; }
+        body.rtl .card { padding:19px 52px 17px 18px; }
+        body.rtl .card::before { left:auto; right:17px; }
+        body.rtl .message-content[dir="rtl"] { text-align:right; }
+        body.rtl .message-content pre, body.rtl .message-content code { direction:ltr; text-align:left; }
+        #messageInput { direction:auto; text-align:start; }
+        @media (max-width:768px) {
+            body.rtl .input-area { left:0; right:0; }
+            .language-toggle { padding:7px 9px; }
+            .cards { grid-template-columns:1fr; }
+            .card:nth-child(5) { grid-column:auto; }
+        }
+
+
+        /* Conversation actions */
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            white-space: normal;
+            overflow: visible;
+        }
+        .history-title-text {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .delete-chat-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 30px;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #7f8798;
+            cursor: pointer;
+            opacity: 0;
+            transition: background .18s ease, color .18s ease, opacity .18s ease;
+        }
+        .history-item:hover .delete-chat-btn,
+        .history-item:focus-within .delete-chat-btn { opacity: 1; }
+        .delete-chat-btn:hover {
+            background: rgba(248, 113, 113, .13);
+            color: #f87171;
+        }
+        .delete-chat-btn:focus-visible {
+            opacity: 1;
+            outline: 2px solid rgba(167,139,250,.7);
+            outline-offset: 2px;
+        }
+        .delete-chat-btn svg { width: 16px; height: 16px; pointer-events: none; }
+        @media (hover: none) {
+            .delete-chat-btn { opacity: 1; }
+        }
+        body.rtl .history-item { flex-direction: row-reverse; }
+
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 </head>
 
 <body>
 
 <aside class="sidebar">
-    <div class="brand">BappyGPT</div>
+    <div class="brand">Elhadad_GPT</div>
 
-    <button class="new-chat" onclick="newChat()">+ New chat</button>
+    <button class="new-chat" id="newChatBtn" onclick="newChat()">+ New chat</button>
 
-    <div class="history-title">Recent Chats</div>
+    <div class="history-title" id="historyTitle">Recent Chats</div>
     <div id="conversationList"></div>
 </aside>
 
 <main class="main">
     <div class="topbar">
-        <div>Agentic AI Chatbot</div>
-        <div class="status" id="status">Ready</div>
+        <div class="topbar-title" id="topbarTitle">Agentic AI Chatbot</div>
+        <div class="topbar-actions">
+            <button class="language-toggle" id="languageToggle" type="button" onclick="toggleLanguage()" aria-label="Switch language">عربي</button>
+            <div class="status" id="status">Ready</div>
+        </div>
     </div>
 
     <div class="chat-container" id="chatContainer">
@@ -548,24 +655,7 @@
             <h1>How can I help you today?</h1>
             <p>Ask questions, upload documents, use tools, search the web, and chat with memory.</p>
         </div>
-
-        <div class="cards" id="cards">
-            <div class="card" onclick="usePrompt('Search the web for latest AI agent news.')">
-                Search latest web info
-            </div>
-
-            <div class="card" onclick="usePrompt('Summarize the document I uploaded.')">
-                Summarize uploaded document
-            </div>
-
-            <div class="card" onclick="usePrompt('Remember that my channel name is dswithbappy.')">
-                Save something to memory
-            </div>
-
-            <div class="card" onclick="usePrompt('Calculate 125 * 48 / 6')">
-                Use calculator tool
-            </div>
-        </div>
+        <div class="cards" id="cards"></div>
     </div>
 
     <div class="input-area">
@@ -575,7 +665,7 @@
                 type="file"
                 id="fileInput"
                 style="display: none;"
-                accept=".pdf,.docx,.txt,.md,.py,.csv"
+                accept=".pdf,.docx,.txt,.md,.py,.csv,.xlsx,.xls"
                 onchange="uploadFile()"
             >
 
@@ -605,7 +695,7 @@
         </div>
 
         <div class="notice" id="noticeText">
-            BappyGPT can make mistakes. Check important info.
+            Elhadad_GPT can make mistakes. Check important info.
         </div>
     </div>
 </main>
@@ -648,134 +738,78 @@ if (savedModel && modelSelect) {
         });
     }
 
-    let recognition = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let mediaStream = null;
     let isDictating = false;
 
-    function setupSpeechRecognition() {
-        const SpeechRecognition =
-            window.SpeechRecognition || window.webkitSpeechRecognition;
-
-        if (!SpeechRecognition) {
-            return null;
-        }
-
-        const speechRecognition = new SpeechRecognition();
-
-        speechRecognition.lang = "en-US";
-        speechRecognition.continuous = true;
-        speechRecognition.interimResults = true;
-
-        speechRecognition.onstart = () => {
-            isDictating = true;
-
-            if (micBtn) {
-                micBtn.classList.add("recording");
-                micBtn.textContent = "⏹️";
-            }
-
-            statusText.textContent = "Listening...";
-        };
-
-        speechRecognition.onresult = (event) => {
-            let finalTranscript = "";
-            let interimTranscript = "";
-
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const transcript = event.results[i][0].transcript;
-
-                if (event.results[i].isFinal) {
-                    finalTranscript += transcript + " ";
-                } else {
-                    interimTranscript += transcript;
-                }
-            }
-
-            if (finalTranscript) {
-                const currentText = messageInput.value.trim();
-
-                messageInput.value = currentText
-                    ? currentText + " " + finalTranscript.trim()
-                    : finalTranscript.trim();
-
-                autoResize(messageInput);
-            }
-
-            if (interimTranscript && noticeText) {
-                noticeText.textContent = "Listening: " + interimTranscript;
-            }
-        };
-
-        speechRecognition.onerror = (event) => {
-            console.error("Speech recognition error:", event.error);
-
-            if (event.error === "not-allowed") {
-                alert("Microphone permission denied. Please allow microphone access.");
-            }
-
-            stopDictation();
-        };
-
-        speechRecognition.onend = () => {
-            if (isDictating) {
-                try {
-                    speechRecognition.start();
-                } catch (error) {
-                    stopDictation();
-                }
-            }
-        };
-
-        return speechRecognition;
-    }
-
-    function toggleDictation() {
-        if (!recognition) {
-            recognition = setupSpeechRecognition();
-        }
-
-        if (!recognition) {
-            alert("Speech recognition is not supported in this browser. Please use Chrome or Edge.");
-            return;
-        }
-
+    async function toggleDictation() {
         if (isDictating) {
             stopDictation();
-        } else {
-            startDictation();
+            return;
         }
-    }
-
-    function startDictation() {
+        if (!navigator.mediaDevices || !window.MediaRecorder) {
+            alert("Audio recording is not supported in this browser.");
+            return;
+        }
         try {
-            recognition.start();
+            mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+                ? "audio/webm;codecs=opus" : "audio/webm";
+            mediaRecorder = new MediaRecorder(mediaStream, { mimeType });
+            audioChunks = [];
+            mediaRecorder.ondataavailable = event => {
+                if (event.data && event.data.size) audioChunks.push(event.data);
+            };
+            mediaRecorder.onstop = transcribeRecordedAudio;
+            mediaRecorder.start();
+            isDictating = true;
+            micBtn.classList.add("recording");
+            micBtn.textContent = "⏹️";
+            statusText.textContent = "Recording... click again to transcribe";
         } catch (error) {
-            console.error("Could not start dictation:", error);
+            console.error("Microphone error:", error);
+            alert("Could not access the microphone. Please check browser permission.");
+            stopDictation();
         }
     }
 
     function stopDictation() {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
         isDictating = false;
-
-        if (recognition) {
-            try {
-                recognition.stop();
-            } catch (error) {
-                console.error("Could not stop dictation:", error);
-            }
-        }
-
+        if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
         if (micBtn) {
             micBtn.classList.remove("recording");
             micBtn.textContent = "🎙️";
         }
+    }
 
-        statusText.textContent = "Ready";
-
-        if (noticeText) {
-            noticeText.textContent = "BappyGPT can make mistakes. Check important info.";
+    async function transcribeRecordedAudio() {
+        try {
+            if (!audioChunks.length) throw new Error("No audio was recorded.");
+            statusText.textContent = "Transcribing audio with Whisper...";
+            const blob = new Blob(audioChunks, { type: "audio/webm" });
+            const formData = new FormData();
+            formData.append("file", blob, "recording.webm");
+            const response = await fetch("/transcribe", { method: "POST", body: formData });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Transcription failed.");
+            if (data.text) {
+                const current = messageInput.value.trim();
+                messageInput.value = current ? current + " " + data.text : data.text;
+                autoResize(messageInput);
+                messageInput.focus();
+            } else {
+                noticeText.textContent = "No speech was detected. Try recording again.";
+            }
+        } catch (error) {
+            console.error(error);
+            noticeText.textContent = error.message;
+        } finally {
+            audioChunks = [];
+            statusText.textContent = "Ready";
         }
-
-        messageInput.focus();
     }
 
     function autoResize(textarea) {
@@ -825,7 +859,12 @@ if (savedModel && modelSelect) {
 
         const messageContent = document.createElement("div");
         messageContent.className = "message-content";
-        messageContent.textContent = content;
+        if (role === "assistant") {
+            renderAssistantContent(messageContent, content);
+        } else {
+            messageContent.textContent = content;
+            messageContent.dir = "auto";
+        }
 
         messageDiv.appendChild(avatar);
         messageDiv.appendChild(messageContent);
@@ -836,38 +875,24 @@ if (savedModel && modelSelect) {
         return messageContent;
     }
 
-    function detectLikelyTool(message) {
-        const text = message.toLowerCase();
-
-        const mathPattern = /(\d+\s*[\+\-\*\/]\s*\d+)|calculate|calculation|math|solve/;
-        const ragPattern = /document|pdf|file|uploaded|summarize|summary|according to|based on/;
-        const memorySavePattern = /remember that|save this|store this|keep in memory|memorize/;
-        const memoryRecallPattern = /what do you remember|recall|my memory|remember about me/;
-
-        const webSearchPattern =
-            /latest|current|today|now|recent|news|search web|web search|internet|online|price|version|update|2025|2026|who is|what is happening|trending|release|new model|current ceo|latest version/;
-
-        if (memorySavePattern.test(text)) {
-            return "Memory Save";
+    function renderAssistantContent(element, markdown) {
+        element.dir = "auto";
+        if (window.marked && window.DOMPurify) {
+            const html = marked.parse(markdown || "", { breaks: true, gfm: true });
+            element.innerHTML = DOMPurify.sanitize(html);
+            element.querySelectorAll("pre code.language-mermaid").forEach(code => {
+                const diagram = document.createElement("div");
+                diagram.className = "mermaid";
+                diagram.textContent = code.textContent;
+                code.parentElement.replaceWith(diagram);
+            });
+            if (window.mermaid) {
+                mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "dark" });
+                mermaid.run({ nodes: element.querySelectorAll(".mermaid") }).catch(err => console.warn("Mermaid render:", err));
+            }
+        } else {
+            element.textContent = markdown || "";
         }
-
-        if (memoryRecallPattern.test(text)) {
-            return "Memory Recall";
-        }
-
-        if (ragPattern.test(text)) {
-            return "Document Search";
-        }
-
-        if (webSearchPattern.test(text)) {
-            return "Web Search";
-        }
-
-        if (mathPattern.test(text)) {
-            return "Calculator";
-        }
-
-        return null;
     }
 
     function addToolProgress(toolName) {
@@ -914,7 +939,7 @@ if (savedModel && modelSelect) {
 
             if (!data.conversations || data.conversations.length === 0) {
                 conversationList.innerHTML = `
-                    <div class="history-item">No chats yet</div>
+                    <div class="history-item">${translations[currentLanguage].noChats}</div>
                 `;
                 return;
             }
@@ -927,14 +952,70 @@ if (savedModel && modelSelect) {
                     item.classList.add("active");
                 }
 
-                item.textContent = conv.title || "New Chat";
-                item.onclick = () => loadConversation(conv.thread_id);
+                const title = document.createElement("span");
+                title.className = "history-title-text";
+                title.textContent = conv.title || "New Chat";
 
+                const deleteBtn = document.createElement("button");
+                deleteBtn.type = "button";
+                deleteBtn.className = "delete-chat-btn";
+                deleteBtn.title = translations[currentLanguage].deleteTitle;
+                deleteBtn.setAttribute("aria-label", translations[currentLanguage].deleteTitle);
+                deleteBtn.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M3 6h18"></path>
+                        <path d="M8 6V4h8v2"></path>
+                        <path d="M19 6l-1 14H6L5 6"></path>
+                        <path d="M10 11v5"></path>
+                        <path d="M14 11v5"></path>
+                    </svg>
+                `;
+                deleteBtn.onclick = (event) => {
+                    event.stopPropagation();
+                    deleteConversation(conv.thread_id);
+                };
+
+                item.appendChild(title);
+                item.appendChild(deleteBtn);
+                item.onclick = () => loadConversation(conv.thread_id);
                 conversationList.appendChild(item);
             });
 
         } catch (error) {
             console.error("Failed to load conversations:", error);
+        }
+    }
+
+    async function deleteConversation(targetThreadId) {
+        const t = translations[currentLanguage];
+        if (!window.confirm(t.deleteConfirm)) return;
+
+        try {
+            const response = await fetch(`/conversations/${encodeURIComponent(targetThreadId)}`, {
+                method: "DELETE"
+            });
+
+            let result = {};
+            try {
+                result = await response.json();
+            } catch (_) {
+                // Keep the HTTP status as the source of truth if the response is not JSON.
+            }
+
+            if (!response.ok) {
+                throw new Error(result.detail || t.deleteFailed);
+            }
+
+            if (targetThreadId === threadId) {
+                await newChat();
+            } else {
+                await loadConversations();
+            }
+        } catch (error) {
+            console.error("Failed to delete conversation:", error);
+            window.alert(`${t.deleteFailed} ${error.message || ""}`);
         }
     }
 
@@ -969,30 +1050,89 @@ if (savedModel && modelSelect) {
     }
 
     function renderWelcome() {
+        const t = translations[currentLanguage];
         chatContainer.innerHTML = `
             <div class="welcome" id="welcome">
-                <h1>How can I help you today?</h1>
-                <p>Ask questions, upload documents, use tools, search the web, and chat with memory.</p>
+                <h1>${t.welcomeTitle}</h1>
+                <p>${t.welcomeSubtitle}</p>
             </div>
-
             <div class="cards" id="cards">
-                <div class="card" onclick="usePrompt('Search the web for latest AI agent news.')">
-                    Search latest web info
+                <div class="card" role="button" tabindex="0" onclick="usePrompt('Search the web for the latest developments in AI agents and summarize reliable sources.')">
+                    <span class="card-title">${t.webTitle}</span><span class="card-description">${t.webDesc}</span>
                 </div>
-
-                <div class="card" onclick="usePrompt('Summarize the document I uploaded.')">
-                    Summarize uploaded document
+                <div class="card" role="button" tabindex="0" onclick="usePrompt('Search the documents I uploaded and summarize the most relevant information with source file names and PDF page numbers.')">
+                    <span class="card-title">${t.docsTitle}</span><span class="card-description">${t.docsDesc}</span>
                 </div>
-
-                <div class="card" onclick="usePrompt('Remember that my channel name is dswithbappy.')">
-                    Save something to memory
+                <div class="card" role="button" tabindex="0" onclick="usePrompt('Analyze the CSV or Excel dataset I uploaded. Start with an overview, missing values, and useful insights.')">
+                    <span class="card-title">${t.dataTitle}</span><span class="card-description">${t.dataDesc}</span>
                 </div>
-
-                <div class="card" onclick="usePrompt('Calculate 125 * 48 / 6')">
-                    Use calculator tool
+                <div class="card" role="button" tabindex="0" onclick="usePrompt('Remember this information for future conversations: ') ">
+                    <span class="card-title">${t.memoryTitle}</span><span class="card-description">${t.memoryDesc}</span>
+                </div>
+                <div class="card" role="button" tabindex="0" onclick="usePrompt('Calculate 125 * 48 / 6 and show the result.')">
+                    <span class="card-title">${t.calcTitle}</span><span class="card-description">${t.calcDesc}</span>
                 </div>
             </div>
         `;
+    }
+
+    const translations = {
+        en: {
+            newChat: '+ New chat', recent: 'Recent Chats', noChats: 'No chats yet',
+            deleteTitle: 'Delete conversation',
+            deleteConfirm: 'Are you sure you want to delete this conversation? This action cannot be undone.',
+            deleteFailed: 'Could not delete this conversation.',
+            topbar: 'Agentic AI Chatbot', ready: 'Ready', welcomeTitle: 'How can I help you today?',
+            welcomeSubtitle: 'Ask questions, upload documents, analyze data, search the web, and use your memory.',
+            webTitle: 'Search the Web', webDesc: 'Find recent information using web search',
+            docsTitle: 'Ask Your Documents', docsDesc: 'Search and summarize uploaded files with sources',
+            dataTitle: 'Analyze Your Data', dataDesc: 'Explore CSV and Excel files with Pandas',
+            memoryTitle: 'Manage Memory', memoryDesc: 'Save useful information for future chats',
+            calcTitle: 'Use Calculator', calcDesc: 'Solve mathematical expressions safely',
+            placeholder: 'Ask anything...', notice: 'Elhadad_GPT can make mistakes. Check important info.',
+            uploadTitle: 'Upload document', languageButton: 'عربي'
+        },
+        ar: {
+            newChat: '+ محادثة جديدة', recent: 'المحادثات الأخيرة', noChats: 'لا توجد محادثات بعد',
+            deleteTitle: 'حذف المحادثة',
+            deleteConfirm: 'هل أنت متأكد أنك تريد حذف هذه المحادثة؟ لا يمكن التراجع عن هذا الإجراء.',
+            deleteFailed: 'تعذر حذف هذه المحادثة.',
+            topbar: 'مساعد الذكاء الاصطناعي', ready: 'جاهز', welcomeTitle: 'أقدر أساعدك في إيه النهارده؟',
+            welcomeSubtitle: 'اسأل، ارفع ملفاتك، حلل بياناتك، ابحث على الإنترنت، واستخدم الذاكرة.',
+            webTitle: 'البحث على الإنترنت', webDesc: 'ابحث عن أحدث المعلومات باستخدام محرك البحث',
+            docsTitle: 'اسأل ملفاتك', docsDesc: 'ابحث ولخّص الملفات المرفوعة مع تحديد المصادر',
+            dataTitle: 'تحليل البيانات', dataDesc: 'حلل ملفات CSV وExcel باستخدام Pandas',
+            memoryTitle: 'الذاكرة', memoryDesc: 'احفظ معلومات مفيدة لاستخدامها في المحادثات القادمة',
+            calcTitle: 'الآلة الحاسبة', calcDesc: 'نفّذ العمليات الحسابية بأمان',
+            placeholder: 'اسأل أي سؤال...', notice: 'قد يخطئ Elhadad_GPT. راجع المعلومات المهمة.',
+            uploadTitle: 'رفع ملف', languageButton: 'English'
+        }
+    };
+    let currentLanguage = localStorage.getItem('ui_language') === 'ar' ? 'ar' : 'en';
+
+    function applyLanguage() {
+        const t = translations[currentLanguage];
+        document.documentElement.lang = currentLanguage;
+        document.documentElement.dir = currentLanguage === 'ar' ? 'rtl' : 'ltr';
+        document.body.classList.toggle('rtl', currentLanguage === 'ar');
+        document.getElementById('newChatBtn').textContent = t.newChat;
+        document.getElementById('historyTitle').textContent = t.recent;
+        document.getElementById('topbarTitle').textContent = t.topbar;
+        document.getElementById('languageToggle').textContent = t.languageButton;
+        document.getElementById('messageInput').placeholder = t.placeholder;
+        document.getElementById('noticeText').textContent = t.notice;
+        document.querySelector('.attach-btn').title = t.uploadTitle;
+        if (statusText.textContent === 'Ready' || statusText.textContent === 'جاهز') statusText.textContent = t.ready;
+        const emptyHistory = conversationList.querySelector('.history-item');
+        if (emptyHistory && (emptyHistory.textContent === 'No chats yet' || emptyHistory.textContent === 'لا توجد محادثات بعد')) emptyHistory.textContent = t.noChats;
+        const welcome = document.getElementById('welcome');
+        if (welcome) renderWelcome();
+    }
+
+    function toggleLanguage() {
+        currentLanguage = currentLanguage === 'en' ? 'ar' : 'en';
+        localStorage.setItem('ui_language', currentLanguage);
+        applyLanguage();
     }
 
     function parseSSEPart(part) {
@@ -1040,53 +1180,48 @@ if (savedModel && modelSelect) {
         sendBtn.disabled = true;
         statusText.textContent = `Thinking with ${selectedModel}...`;
 
-        const likelyTool = detectLikelyTool(message);
-        let toolProgress = null;
-
-        if (likelyTool) {
-            toolProgress = addToolProgress(likelyTool);
-            statusText.textContent = `Using ${likelyTool}...`;
-        }
-
+        const activeTools = new Map();
         const botElement = addMessage("assistant", "");
-
+        let assistantMarkdown = "";
         let firstTokenReceived = false;
 
         function handleStreamData(data) {
             if (!data) return;
 
+            if (data.tool_start) {
+                const key = data.tool_call_id || `${data.tool}-${activeTools.size}`;
+                const progress = addToolProgress(data.label || data.tool || "Tool");
+                activeTools.set(key, progress);
+                statusText.textContent = `Using ${data.label || data.tool}...`;
+            }
+
+            if (data.tool_end) {
+                const key = data.tool_call_id || [...activeTools.keys()].find(k => k.startsWith(data.tool));
+                const progress = activeTools.get(key);
+                if (progress) {
+                    completeToolProgress(progress, data.label || data.tool || "Tool");
+                    activeTools.delete(key);
+                }
+            }
+
             if (data.token !== undefined && data.token !== null) {
                 if (!firstTokenReceived) {
                     firstTokenReceived = true;
-
-                    if (likelyTool && toolProgress) {
-                        completeToolProgress(toolProgress, likelyTool);
-                    }
-
                     statusText.textContent = `Generating with ${selectedModel}...`;
                 }
-
-                botElement.textContent += data.token;
+                assistantMarkdown += data.token;
+                renderAssistantContent(botElement, assistantMarkdown);
                 chatContainer.scrollTop = chatContainer.scrollHeight;
             }
 
             if (data.error) {
-                if (likelyTool && toolProgress) {
-                    completeToolProgress(toolProgress, likelyTool);
-                }
-
-                botElement.textContent += "\n\nError: " + data.error;
+                assistantMarkdown += "\n\nError: " + data.error;
+                renderAssistantContent(botElement, assistantMarkdown);
                 statusText.textContent = "Ready";
                 chatContainer.scrollTop = chatContainer.scrollHeight;
             }
 
-            if (data.done) {
-                if (likelyTool && toolProgress && !firstTokenReceived) {
-                    completeToolProgress(toolProgress, likelyTool);
-                }
-
-                statusText.textContent = "Ready";
-            }
+            if (data.done) statusText.textContent = "Ready";
         }
 
         try {
@@ -1160,11 +1295,8 @@ if (savedModel && modelSelect) {
         } catch (error) {
             console.error("Streaming error:", error);
 
-            if (likelyTool && toolProgress) {
-                completeToolProgress(toolProgress, likelyTool);
-            }
-
-            botElement.textContent = "Something went wrong: " + error.message;
+            assistantMarkdown = "Something went wrong: " + error.message;
+            renderAssistantContent(botElement, assistantMarkdown);
 
         } finally {
             sendBtn.disabled = false;
@@ -1236,6 +1368,8 @@ if (savedModel && modelSelect) {
         messageInput.focus();
     }
 
+    applyLanguage();
+    renderWelcome();
     loadConversations();
 
     if (threadId) {
