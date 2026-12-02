@@ -808,7 +808,7 @@ if (savedModel && modelSelect) {
             noticeText.textContent = error.message;
         } finally {
             audioChunks = [];
-            statusText.textContent = "Ready";
+            statusText.textContent = translations[currentLanguage].ready;
         }
     }
 
@@ -1217,11 +1217,11 @@ if (savedModel && modelSelect) {
             if (data.error) {
                 assistantMarkdown += "\n\nError: " + data.error;
                 renderAssistantContent(botElement, assistantMarkdown);
-                statusText.textContent = "Ready";
+                statusText.textContent = translations[currentLanguage].ready;
                 chatContainer.scrollTop = chatContainer.scrollHeight;
             }
 
-            if (data.done) statusText.textContent = "Ready";
+            if (data.done) statusText.textContent = translations[currentLanguage].ready;
         }
 
         try {
@@ -1300,7 +1300,7 @@ if (savedModel && modelSelect) {
 
         } finally {
             sendBtn.disabled = false;
-            statusText.textContent = "Ready";
+            statusText.textContent = translations[currentLanguage].ready;
             messageInput.focus();
 
             await loadConversations();
@@ -1351,7 +1351,7 @@ if (savedModel && modelSelect) {
             addMessage("assistant", "Upload failed: " + error.message);
         }
 
-        statusText.textContent = "Ready";
+        statusText.textContent = translations[currentLanguage].ready;
         fileInput.value = "";
     }
 
