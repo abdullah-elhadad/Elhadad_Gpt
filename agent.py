@@ -24,7 +24,7 @@ ALLOWED_MODELS =  {
 }
 DEFAULT_MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash").strip()
 if DEFAULT_MODEL not in ALLOWED_MODELS:
-    DEFAULT_MODEL = "gemini-2.5-flash"
+    DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 SYSTEM_PROMPT = """
 You are a helpful Agentic AI assistant named Elhadad_GPT.
