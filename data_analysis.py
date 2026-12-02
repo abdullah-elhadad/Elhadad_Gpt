@@ -45,21 +45,43 @@ def _latest_dataset(thread_id: str) -> Path | None:
     return max(files, key=lambda p: p.stat().st_mtime) if files else None
 
 
-def _load_frame(path: Path) -> pd.DataFrame:
+
+def _load_frame(path: Path) -> dict[str, pd.DataFrame]:
     if path.suffix.lower() == ".csv":
         try:
             df = pd.read_csv(path)
         except UnicodeDecodeError:
             df = pd.read_csv(path, encoding="latin-1")
+        frames = {path.stem: df}
     else:
-        df = pd.read_excel(path)
+        frames = pd.read_excel(path, sheet_name=None)
 
-    if len(df) > MAX_ROWS or len(df.columns) > MAX_COLUMNS:
-        raise ValueError(
-            f"Dataset exceeds the safety limit "
-            f"({MAX_ROWS:,} rows / {MAX_COLUMNS} columns)."
-        )
-    return df
+    for name, df in frames.items():
+        if len(df) > MAX_ROWS or len(df.columns) > MAX_COLUMNS:
+            raise ValueError(
+                f"Sheet '{name}' exceeds the safety limit "
+                f"({MAX_ROWS:,} rows / {MAX_COLUMNS} columns)."
+            )
+
+    return frames
+
+
+def _select_frame(question: str, frames: dict[str, pd.DataFrame]):
+    q = question.casefold()
+
+    for name in frames:
+        if name.casefold() in q:
+            return frames[name]
+
+    matches = [
+        df for df in frames.values()
+        if any(str(col).casefold() in q for col in df.columns)
+    ]
+
+    if len(matches) == 1:
+        return matches[0]
+
+    return next(iter(frames.values())) if len(frames) == 1 else None
 
 
 def _markdown_table(df: pd.DataFrame, limit: int = 15) -> str:
@@ -96,9 +118,14 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
         )
 
     try:
-        df = _load_frame(path)
+
+        frames = _load_frame(path)
+        df = _select_frame(question, frames)
     except Exception as exc:
         return f"Could not read dataset: {exc}"
+
+    if df is None:
+        return "Multiple sheets found. Please specify the worksheet name."
 
     q = question.lower()
 
@@ -109,7 +136,6 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
             f"Columns: {', '.join(map(str, df.columns))}"
         )
 
-    # Missing values
     if any(term in q for term in ["missing", "null", "na values", "القيم المفقودة", "الناقصة"]):
         missing = df.isna().sum().rename("missing_count").to_frame()
         missing["missing_percent"] = (df.isna().mean() * 100).round(2)
@@ -119,7 +145,6 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
             f"{_markdown_table(missing.reset_index(names='column'), 200)}"
         )
 
-    # Filter (safe, single condition; no user expression is executed)
     filter_match = re.search(FILTER_PATTERN, question, re.I)
     if filter_match:
         col, op, raw_value = [part.strip() for part in filter_match.groups()]
@@ -157,7 +182,6 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
             f"{_markdown_table(filtered, 30)}"
         )
 
-    # Group-by: "group by <column>" or "حسب <column>"
     match = re.search(GROUP_PATTERN, question, re.I)
     if match:
         col = match.group(1).strip().strip("'\"")
@@ -181,7 +205,6 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
 
         return f"**Group-by result — {col} ({agg})**\n\n{_markdown_table(result, 30)}"
 
-    # Descriptive statistics
     if any(term in q for term in ["describe", "statistics", "stats", "distribution", "إحصائيات", "وصف البيانات"]):
         desc = df.describe(include="all").transpose().reset_index(names="column")
         return (
@@ -189,7 +212,6 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
             f"{_markdown_table(desc, 100)}"
         )
 
-    # Chart (Mermaid xychart)
     if any(term in q for term in ["chart", "plot", "graph", "visualize", "رسم", "ارسم", "مخطط", "بياني"]):
         categorical = df.select_dtypes(exclude="number").columns.tolist()
         numeric = df.select_dtypes(include="number").columns.tolist()
@@ -197,7 +219,6 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
         if not numeric:
             return "I could not create a chart because the dataset has no numeric columns."
 
-        # Bar chart: average of the first numeric column per first category
         if categorical:
             category = categorical[0]
             metric = numeric[0]
@@ -231,7 +252,6 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
                 f"{_markdown_table(chart_data.reset_index(), 8)}"
             )
 
-        # Line chart: first 12 values of the first numeric column
         metric = numeric[0]
         values = [round(float(x), 2) for x in df[metric].dropna().head(12).tolist()]
         labels = [str(i + 1) for i in range(len(values))]
@@ -247,11 +267,11 @@ def analyze_uploaded_data(question: str, config: RunnableConfig) -> str:
         )
         return f"**Chart — {metric} (first {len(values)} values)**\n\n{diagram}"
 
-    # Preview
+    
     if any(term in q for term in ["preview", "sample", "first rows", "show rows", "اعرض", "معاينة"]):
         return f"**Preview — {path.name}**\n\n{_markdown_table(df, 15)}"
 
-    # Default: overview
+   
     missing_total = int(df.isna().sum().sum())
     numeric = df.select_dtypes(include="number")
     numeric_names = ", ".join(map(str, numeric.columns)) if len(numeric.columns) else "None"
