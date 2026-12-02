@@ -710,27 +710,61 @@
     const noticeText = document.getElementById("noticeText");
     const micBtn = document.getElementById("micBtn");
 
-    let threadId = localStorage.getItem("thread_id");
+    // ---- Dictation state (declared first so no function can hit a TDZ error) ----
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let mediaStream = null;
+    let isDictating = false;
 
-    if (!threadId) {
-        threadId = crypto.randomUUID();
-        localStorage.setItem("thread_id", threadId);
+    // ---- Safe helpers: work on HTTP, HTTPS and localhost ----
+    function generateId() {
+        try {
+            if (window.crypto && typeof window.crypto.randomUUID === "function") {
+                return window.crypto.randomUUID();
+            }
+            if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+                const b = new Uint8Array(16);
+                window.crypto.getRandomValues(b);
+                b[6] = (b[6] & 0x0f) | 0x40;
+                b[8] = (b[8] & 0x3f) | 0x80;
+                const h = [...b].map(x => x.toString(16).padStart(2, "0"));
+                return `${h.slice(0, 4).join("")}-${h.slice(4, 6).join("")}-${h.slice(6, 8).join("")}-${h.slice(8, 10).join("")}-${h.slice(10).join("")}`;
+            }
+        } catch (_) { /* fall through */ }
+        return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
     }
 
-const savedModel = localStorage.getItem("selected_model");
+    function storageGet(key) {
+        try { return localStorage.getItem(key); } catch (_) { return null; }
+    }
+    function storageSet(key, value) {
+        try { localStorage.setItem(key, value); } catch (_) { /* ignore */ }
+    }
+    function storageRemove(key) {
+        try { localStorage.removeItem(key); } catch (_) { /* ignore */ }
+    }
+
+    let threadId = storageGet("thread_id");
+
+    if (!threadId) {
+        threadId = generateId();
+        storageSet("thread_id", threadId);
+    }
+
+const savedModel = storageGet("selected_model");
 
 if (savedModel && modelSelect) {
     const exists = [...modelSelect.options].some(o => o.value === savedModel);
     if (exists) {
         modelSelect.value = savedModel;
     } else {
-        localStorage.removeItem("selected_model");
+        storageRemove("selected_model");
     }
 }
 
     if (modelSelect) {
         modelSelect.addEventListener("change", () => {
-            localStorage.setItem("selected_model", modelSelect.value);
+            storageSet("selected_model", modelSelect.value);
 
             if (noticeText) {
                 noticeText.textContent = `Selected model: ${modelSelect.value}`;
@@ -738,17 +772,18 @@ if (savedModel && modelSelect) {
         });
     }
 
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let mediaStream = null;
-    let isDictating = false;
-
     async function toggleDictation() {
         if (isDictating) {
             stopDictation();
             return;
         }
-        if (!navigator.mediaDevices || !window.MediaRecorder) {
+        if (!window.isSecureContext) {
+            alert(currentLanguage === "ar"
+                ? "المايك بيشتغل بس على رابط HTTPS (أو localhost). افتح الموقع من رابط https."
+                : "The microphone only works on an HTTPS page (or localhost). Please open this site over https.");
+            return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
             alert("Audio recording is not supported in this browser.");
             return;
         }
@@ -1021,7 +1056,7 @@ if (savedModel && modelSelect) {
 
     async function loadConversation(selectedThreadId) {
         threadId = selectedThreadId;
-        localStorage.setItem("thread_id", threadId);
+        storageSet("thread_id", threadId);
 
         try {
             const response = await fetch(`/history/${threadId}`);
@@ -1108,7 +1143,7 @@ if (savedModel && modelSelect) {
             uploadTitle: 'رفع ملف', languageButton: 'English'
         }
     };
-    let currentLanguage = localStorage.getItem('ui_language') === 'ar' ? 'ar' : 'en';
+    let currentLanguage = storageGet('ui_language') === 'ar' ? 'ar' : 'en';
 
     function applyLanguage() {
         const t = translations[currentLanguage];
@@ -1131,7 +1166,7 @@ if (savedModel && modelSelect) {
 
     function toggleLanguage() {
         currentLanguage = currentLanguage === 'en' ? 'ar' : 'en';
-        localStorage.setItem('ui_language', currentLanguage);
+        storageSet('ui_language', currentLanguage);
         applyLanguage();
     }
 
@@ -1356,8 +1391,8 @@ if (savedModel && modelSelect) {
     }
 
     async function newChat() {
-        threadId = crypto.randomUUID();
-        localStorage.setItem("thread_id", threadId);
+        threadId = generateId();
+        storageSet("thread_id", threadId);
 
         if (isDictating) {
             stopDictation();
